@@ -3,43 +3,57 @@
 
 module Tapioca
   module Dsl
-    class PhlexKit < Tapioca::Dsl::Compiler
-      extend T::Sig
+    module Compilers
+      class PhlexKit < Tapioca::Dsl::Compiler
+        extend T::Sig
 
-      ConstantType = type_member { { fixed: Module } }
+        ConstantType = type_member { { fixed: Module } }
 
-      def self.gather_constants
-        all_modules.select { |mod| mod.singleton_class < Phlex::Kit }
-      end
+        def self.gather_constants
+          all_modules.select { |mod| mod.singleton_class < Phlex::Kit }
+        end
 
-      def decorate
-        root.create_path(constant) do |rbi|
-          component_constants.each do |component|
-            helper_name = helper_method_name(component)
+        def decorate
+          root.create_path(constant) do |rbi|
+            rbi.create_extend('T::Sig') if component_constants.any?
 
-            rbi.create_method(
-              helper_name,
-              parameters: [
+            component_constants.each do |component|
+              helper_name = helper_method_name(component)
+              method_params = [
                 create_rest_param('args', type: 'T.untyped'),
                 create_kw_rest_param('kwargs', type: 'T.untyped'),
-                create_block_param('block', type: 'T.nilable(T.proc.void)')
-              ],
-              return_type: 'T.untyped'
-            )
+                create_block_param('block', type: "T.nilable(T.proc.params(arg0: #{component.name}).void)")
+              ]
+
+              # Instance method
+              rbi.create_method(
+                helper_name,
+                parameters: method_params,
+                return_type: 'void'
+              )
+
+              # Class method
+              rbi.create_method(
+                helper_name,
+                parameters: method_params,
+                return_type: 'void',
+                class_method: true
+              )
+            end
           end
         end
-      end
 
-      private
+        private
 
-      def component_constants
-        constant.constants
-                .map { |name| constant.const_get(name) }
-                .select { |c| c.is_a?(Class) && c < ::Phlex::HTML }
-      end
+        def component_constants
+          constant.constants
+                  .map { |name| constant.const_get(name) }
+                  .select { |c| c.is_a?(Class) && c < ::Phlex::HTML }
+        end
 
-      def helper_method_name(component)
-        component.name.split('::').last.sub(/Component\z/, '')
+        def helper_method_name(component)
+          component.name.split('::').last
+        end
       end
     end
   end
