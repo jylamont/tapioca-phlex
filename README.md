@@ -119,13 +119,19 @@ Auto-fix violations:
 bundle exec rake rubocop:autocorrect
 ```
 
+### Running Type Checker
+
+```bash
+bundle exec rake typecheck
+```
+
 ### Running All Checks
 
 ```bash
 bundle exec rake
 ```
 
-This runs both tests and linting.
+This runs linting, type checking, and tests.
 
 ## Contributing
 

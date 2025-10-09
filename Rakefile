@@ -12,8 +12,13 @@ end
 
 RuboCop::RakeTask.new
 
-desc 'Run tests and linting'
-task default: %i[test rubocop]
+desc 'Run Sorbet type checking'
+task :typecheck do
+  sh 'bundle exec srb tc'
+end
+
+desc 'Run tests, linting, and type checking'
+task default: %i[rubocop typecheck test]
 
 desc 'Run tests'
 task spec: :test
