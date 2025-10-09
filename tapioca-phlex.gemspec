@@ -8,8 +8,7 @@ Gem::Specification.new do |spec|
 
   spec.summary = 'Tapioca DSL compiler for Phlex::Kit helpers'
   spec.description = <<~DESC
-    Adds Sorbet RBI generation for helper methods created when a Phlex::Kit
-    module is included (e.g., Button()).
+    Adds Sorbet RBI generation for helper methods created when a Phlex::Kit module is included (e.g., Button()).
   DESC
   spec.homepage = 'https://github.com/jylamont/tapioca-phlex'
   spec.license = 'MIT'
@@ -23,7 +22,7 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency 'phlex', '>= 2.0'
   spec.add_dependency 'sorbet-runtime'
-  spec.add_dependency 'tapioca', '>= 0.12'
+  spec.add_dependency 'tapioca', '>= 0.17.7'
 
   spec.metadata['rubygems_mfa_required'] = 'true'
 end

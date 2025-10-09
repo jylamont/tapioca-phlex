@@ -1,6 +1,8 @@
 # typed: true
 # frozen_string_literal: true
 
+require 'phlex'
+
 module Tapioca
   module Dsl
     module Compilers

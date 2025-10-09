@@ -1,4 +1,4 @@
-# typed: strict
+# typed: true
 # frozen_string_literal: true
 
 require 'bundler/setup'
@@ -40,7 +40,7 @@ class DslSpec < Minitest::Spec
     sig { returns(String) }
     def target_class_name
       # Get the name of the class under test from the name of the test class
-      spec_test_class.name.gsub(/Spec$/, '')
+      T.must(spec_test_class.name).gsub(/Spec$/, '')
     end
 
     sig { returns(T.class_of(Tapioca::Dsl::Compiler)) }
