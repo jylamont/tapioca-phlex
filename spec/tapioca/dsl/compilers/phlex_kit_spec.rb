@@ -101,15 +101,15 @@ module Tapioca
                 module UIKit
                   extend T::Sig
 
-                  sig { params(args: T.untyped, kwargs: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Button).void)).void }
-                  def Button(*args, **kwargs, &block); end
+                  sig { params(variant: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Button).void)).void }
+                  def Button(variant:, &block); end
 
                   sig { params(args: T.untyped, kwargs: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Card).void)).void }
                   def Card(*args, **kwargs, &block); end
 
                   class << self
-                    sig { params(args: T.untyped, kwargs: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Button).void)).void }
-                    def Button(*args, **kwargs, &block); end
+                    sig { params(variant: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Button).void)).void }
+                    def Button(variant:, &block); end
 
                     sig { params(args: T.untyped, kwargs: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Card).void)).void }
                     def Card(*args, **kwargs, &block); end
@@ -394,6 +394,164 @@ module Tapioca
               RBI
 
               assert_equal(expected, rbi_for(:SvgKit))
+            end
+
+            it 'extracts parameter names from initialize methods' do
+              add_ruby_file('param_kit.rb', <<~RUBY)
+                module ParamKit
+                  extend Phlex::Kit
+
+                  class Alert < Phlex::HTML
+                    def initialize(message, type: :info, dismissible: false)
+                      @message = message
+                      @type = type
+                      @dismissible = dismissible
+                    end
+
+                    def view_template
+                      div(class: "alert alert-\#{@type}") { @message }
+                    end
+                  end
+                end
+              RUBY
+
+              expected = <<~RBI
+                # typed: strong
+
+                module ParamKit
+                  extend T::Sig
+
+                  sig { params(message: T.untyped, type: T.untyped, dismissible: T.untyped, block: T.nilable(T.proc.params(arg0: ParamKit::Alert).void)).void }
+                  def Alert(message, type:, dismissible:, &block); end
+
+                  class << self
+                    sig { params(message: T.untyped, type: T.untyped, dismissible: T.untyped, block: T.nilable(T.proc.params(arg0: ParamKit::Alert).void)).void }
+                    def Alert(message, type:, dismissible:, &block); end
+                  end
+                end
+              RBI
+
+              assert_equal(expected, rbi_for(:ParamKit))
+            end
+
+            it 'extracts keyword required parameters' do
+              add_ruby_file('kwparam_kit.rb', <<~RUBY)
+                module KwParamKit
+                  extend Phlex::Kit
+
+                  class Modal < Phlex::HTML
+                    def initialize(title:, size: :medium)
+                      @title = title
+                      @size = size
+                    end
+
+                    def view_template
+                      div(class: "modal modal-\#{@size}") do
+                        h2 { @title }
+                        yield
+                      end
+                    end
+                  end
+                end
+              RUBY
+
+              expected = <<~RBI
+                # typed: strong
+
+                module KwParamKit
+                  extend T::Sig
+
+                  sig { params(title: T.untyped, size: T.untyped, block: T.nilable(T.proc.params(arg0: KwParamKit::Modal).void)).void }
+                  def Modal(title:, size:, &block); end
+
+                  class << self
+                    sig { params(title: T.untyped, size: T.untyped, block: T.nilable(T.proc.params(arg0: KwParamKit::Modal).void)).void }
+                    def Modal(title:, size:, &block); end
+                  end
+                end
+              RBI
+
+              assert_equal(expected, rbi_for(:KwParamKit))
+            end
+
+            it 'handles components with splat and double-splat parameters' do
+              add_ruby_file('splat_kit.rb', <<~RUBY)
+                module SplatKit
+                  extend Phlex::Kit
+
+                  class Wrapper < Phlex::HTML
+                    def initialize(*children, **attributes)
+                      @children = children
+                      @attributes = attributes
+                    end
+
+                    def view_template
+                      div(**@attributes) do
+                        @children.each { |child| render(child) }
+                      end
+                    end
+                  end
+                end
+              RUBY
+
+              expected = <<~RBI
+                # typed: strong
+
+                module SplatKit
+                  extend T::Sig
+
+                  sig { params(children: T.untyped, attributes: T.untyped, block: T.nilable(T.proc.params(arg0: SplatKit::Wrapper).void)).void }
+                  def Wrapper(*children, **attributes, &block); end
+
+                  class << self
+                    sig { params(children: T.untyped, attributes: T.untyped, block: T.nilable(T.proc.params(arg0: SplatKit::Wrapper).void)).void }
+                    def Wrapper(*children, **attributes, &block); end
+                  end
+                end
+              RBI
+
+              assert_equal(expected, rbi_for(:SplatKit))
+            end
+
+            it 'extracts types from Sorbet signatures' do
+              add_ruby_file('typed_kit.rb', <<~RUBY)
+                module TypedKit
+                  extend Phlex::Kit
+
+                  class Input < Phlex::HTML
+                    extend T::Sig
+
+                    sig { params(name: String, value: T.nilable(String), required: T::Boolean).void }
+                    def initialize(name:, value: nil, required: false)
+                      @name = name
+                      @value = value
+                      @required = required
+                    end
+
+                    def view_template
+                      input(name: @name, value: @value, required: @required)
+                    end
+                  end
+                end
+              RUBY
+
+              expected = <<~RBI
+                # typed: strong
+
+                module TypedKit
+                  extend T::Sig
+
+                  sig { params(name: ::String, value: T.nilable(::String), required: T::Boolean, block: T.nilable(T.proc.params(arg0: TypedKit::Input).void)).void }
+                  def Input(name:, value:, required:, &block); end
+
+                  class << self
+                    sig { params(name: ::String, value: T.nilable(::String), required: T::Boolean, block: T.nilable(T.proc.params(arg0: TypedKit::Input).void)).void }
+                    def Input(name:, value:, required:, &block); end
+                  end
+                end
+              RBI
+
+              assert_equal(expected, rbi_for(:TypedKit))
             end
           end
         end
