@@ -71,7 +71,7 @@ module Tapioca
           extract_parameters_from_method(component)
         end
 
-        # rubocop:disable Metrics/AbcSize
+        # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
         def extract_parameters_from_signature(component)
           return [] unless defined?(T::Private::Methods)
           return [] unless T::Private::Methods.respond_to?(:signature_for_method)
@@ -80,6 +80,9 @@ module Tapioca
           return [] unless sig
 
           parameters = []
+
+          # Build a set of required parameter names from the signature
+          required_params = sig.parameters.filter_map { |type, name| name if type == :keyreq }.to_set
 
           # Extract positional parameters
           sig.arg_types.each do |param_name, param_type|
@@ -92,7 +95,14 @@ module Tapioca
           sig.kwarg_types.each do |param_name, param_type|
             param_name_str = param_name.to_s
             type_str = param_type.to_s
-            parameters << create_kw_param(param_name_str, type: type_str)
+
+            param = if required_params.include?(param_name)
+                      create_kw_param(param_name_str, type: type_str)
+                    else
+                      # Use '_' as placeholder default for optional keyword parameters
+                      create_kw_opt_param(param_name_str, type: type_str, default: '_')
+                    end
+            parameters << param
           end
 
           parameters
@@ -100,7 +110,7 @@ module Tapioca
           # If we can't extract from signature, return empty array to fall back to method extraction
           []
         end
-        # rubocop:enable Metrics/AbcSize
+        # rubocop:enable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
 
         # rubocop:disable Metrics/AbcSize, Metrics/CyclomaticComplexity, Metrics/PerceivedComplexity
         def extract_parameters_from_method(component)
@@ -124,9 +134,12 @@ module Tapioca
               next if param_name == :args && param_name_str == 'args'
 
               parameters << create_rest_param(param_name_str, type: type)
-            when :keyreq, :key
-              # Both required and optional keyword params are treated the same in signatures
+            when :keyreq
+              # Required keyword parameter
               parameters << create_kw_param(param_name_str, type: type)
+            when :key
+              # Optional keyword parameter - use '_' as placeholder default
+              parameters << create_kw_opt_param(param_name_str, type: type, default: '_')
             when :keyrest
               # Skip Sorbet's synthetic **kwargs parameter
               next if param_name == :** || param_name_str == '**'

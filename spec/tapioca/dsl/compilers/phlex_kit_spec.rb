@@ -102,14 +102,14 @@ module Tapioca
                   extend T::Sig
 
                   sig { params(variant: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Button).void)).void }
-                  def Button(variant:, &block); end
+                  def Button(variant: _, &block); end
 
                   sig { params(args: T.untyped, kwargs: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Card).void)).void }
                   def Card(*args, **kwargs, &block); end
 
                   class << self
                     sig { params(variant: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Button).void)).void }
-                    def Button(variant:, &block); end
+                    def Button(variant: _, &block); end
 
                     sig { params(args: T.untyped, kwargs: T.untyped, block: T.nilable(T.proc.params(arg0: UIKit::Card).void)).void }
                     def Card(*args, **kwargs, &block); end
@@ -422,11 +422,11 @@ module Tapioca
                   extend T::Sig
 
                   sig { params(message: T.untyped, type: T.untyped, dismissible: T.untyped, block: T.nilable(T.proc.params(arg0: ParamKit::Alert).void)).void }
-                  def Alert(message, type:, dismissible:, &block); end
+                  def Alert(message, type: _, dismissible: _, &block); end
 
                   class << self
                     sig { params(message: T.untyped, type: T.untyped, dismissible: T.untyped, block: T.nilable(T.proc.params(arg0: ParamKit::Alert).void)).void }
-                    def Alert(message, type:, dismissible:, &block); end
+                    def Alert(message, type: _, dismissible: _, &block); end
                   end
                 end
               RBI
@@ -462,11 +462,11 @@ module Tapioca
                   extend T::Sig
 
                   sig { params(title: T.untyped, size: T.untyped, block: T.nilable(T.proc.params(arg0: KwParamKit::Modal).void)).void }
-                  def Modal(title:, size:, &block); end
+                  def Modal(title:, size: _, &block); end
 
                   class << self
                     sig { params(title: T.untyped, size: T.untyped, block: T.nilable(T.proc.params(arg0: KwParamKit::Modal).void)).void }
-                    def Modal(title:, size:, &block); end
+                    def Modal(title:, size: _, &block); end
                   end
                 end
               RBI
@@ -542,16 +542,57 @@ module Tapioca
                   extend T::Sig
 
                   sig { params(name: ::String, value: T.nilable(::String), required: T::Boolean, block: T.nilable(T.proc.params(arg0: TypedKit::Input).void)).void }
-                  def Input(name:, value:, required:, &block); end
+                  def Input(name:, value: _, required: _, &block); end
 
                   class << self
                     sig { params(name: ::String, value: T.nilable(::String), required: T::Boolean, block: T.nilable(T.proc.params(arg0: TypedKit::Input).void)).void }
-                    def Input(name:, value:, required:, &block); end
+                    def Input(name:, value: _, required: _, &block); end
                   end
                 end
               RBI
 
               assert_equal(expected, rbi_for(:TypedKit))
+            end
+
+            it 'distinguishes between required and optional keyword parameters' do
+              add_ruby_file('mixed_params_kit.rb', <<~RUBY)
+                module MixedParamsKit
+                  extend Phlex::Kit
+
+                  class NewslettersTable < Phlex::HTML
+                    extend T::Sig
+
+                    sig { params(newsletters: T::Array[String], unsent: T::Boolean, include_stats: T::Boolean).void }
+                    def initialize(newsletters, unsent: false, include_stats: false)
+                      @newsletters = newsletters
+                      @unsent = unsent
+                      @include_stats = include_stats
+                    end
+
+                    def view_template
+                      table { "Newsletters" }
+                    end
+                  end
+                end
+              RUBY
+
+              expected = <<~RBI
+                # typed: strong
+
+                module MixedParamsKit
+                  extend T::Sig
+
+                  sig { params(newsletters: T::Array[::String], unsent: T::Boolean, include_stats: T::Boolean, block: T.nilable(T.proc.params(arg0: MixedParamsKit::NewslettersTable).void)).void }
+                  def NewslettersTable(newsletters, unsent: _, include_stats: _, &block); end
+
+                  class << self
+                    sig { params(newsletters: T::Array[::String], unsent: T::Boolean, include_stats: T::Boolean, block: T.nilable(T.proc.params(arg0: MixedParamsKit::NewslettersTable).void)).void }
+                    def NewslettersTable(newsletters, unsent: _, include_stats: _, &block); end
+                  end
+                end
+              RBI
+
+              assert_equal(expected, rbi_for(:MixedParamsKit))
             end
           end
         end
